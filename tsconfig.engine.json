@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "noEmitOnError": true,
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    "rootDir": "src/engine",
+    "outDir": "build/engine",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "declaration": true,
+    "skipLibCheck": true,
+    "types": []
+  },
+  "include": ["src/engine/**/*.ts"]
+}
