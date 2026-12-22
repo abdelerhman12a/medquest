@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "test": "node --test tests/engine.test.mjs && node --test tests/roster.progress.test.mjs && node --test tests/api.integration.test.mjs",
+    "test": "node --test tests/engine.test.mjs && node --test tests/roster.progress.test.mjs && node --test tests/section.page.test.mjs && node --test tests/api.integration.test.mjs",
     "predev": "npm run build:engine",
     "dev": "next dev -p 3100",
     "prebuild": "npm run build:engine",

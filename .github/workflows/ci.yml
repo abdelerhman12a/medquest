@@ -34,6 +34,7 @@ jobs:
           node --test tests/display.strings.test.mjs
           node --test tests/motion.test.mjs
           node --test tests/roster.progress.test.mjs
+          node --test tests/section.page.test.mjs
           node --test tests/vitals.bands.test.mjs
           node --test tests/stage2.engine.test.mjs
           node --test tests/wrong-treatment.t1.test.mjs
