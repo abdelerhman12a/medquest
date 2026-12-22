@@ -86,3 +86,4 @@ export default function ClinicalRigTrial({onInfo}){
  <Suspense fallback={null}><Rig onInfo={onInfo}/></Suspense>
  <gridHelper args={[8,16,'#32565d','#19343d']}/><OrbitControls target={target} enablePan={false}/></Canvas>
 }
+

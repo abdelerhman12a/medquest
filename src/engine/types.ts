@@ -81,12 +81,19 @@ export interface DecisionOption {
   /** Copy shown after the decision; may be gated on clinician review. */
   feedback: string
   reviewRequired: boolean
+  /**
+   * Chart-safe wording of `label`, used only by the chart bridge. Authored prompts and labels may
+   * name the organism (that is correct in feedback), which must not appear on an open chart.
+   */
+  chartLabel?: string
 }
 
 export interface DecisionPhase {
   id: string
   kind: 'action' | 'prediction' | 'monitoring'
   prompt: string
+  /** chart-safe wording of `prompt`, used by the chart bridge; falls back to `prompt` */
+  chartPrompt?: string
   options: DecisionOption[]
 }
 
@@ -112,6 +119,18 @@ export interface CaseDocument {
   vignette: string
   /** Printed-page locator(s); the textbook PDF is never redistributed. */
   sourceRefs: string[]
+  /**
+   * Synthetic patient header for the chart view. Optional: the engine never needs it, but a
+   * Full Code style chart opens on a named bed, and inventing that on the client would put
+   * clinical-looking copy in the browser instead of the validated data.
+   */
+  patient?: {
+    name: string
+    ageYears: number
+    sex: 'male' | 'female'
+    weightKg?: number
+    allergies?: string
+  }
   contentStatus: 'book' | 'guideline' | 'draft'
   initialState: { vitals: Vitals; labs: Labs; flags: Record<string, boolean> }
   phases: DecisionPhase[]
@@ -183,3 +202,4 @@ export interface DecisionResult {
   eventsFired: string[]
   invalidReason?: string
 }
+

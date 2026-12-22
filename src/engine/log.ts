@@ -33,3 +33,4 @@ export function decisionsOf(log: readonly LogEntry[]): LogEntry[] {
 export function countRewinds(log: readonly LogEntry[]): number {
   return log.filter(e => e.type === 'rewind').length
 }
+

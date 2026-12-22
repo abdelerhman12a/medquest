@@ -1,0 +1,5 @@
+home stamp = build v0.14.0
+case rendered = yes | stamp = build v0.14.0
+HR = 100 | RR = 24
+banner = yes | abnormal words = 0
+

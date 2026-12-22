@@ -33,3 +33,4 @@ for (const doc of [ehecCase, forearmAbscessCase]) {
   console.log(`  log ${state.log.map(e => `${e.seq}:${e.type}:${e.optionId ?? e.eventId ?? ''}`).join(' ')}`)
   console.log(`  needs clinician review: ${doc.claims.filter(c => c.reviewRequired).map(c => c.id).join(', ')}`)
 }
+

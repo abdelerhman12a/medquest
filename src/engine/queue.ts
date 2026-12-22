@@ -53,3 +53,4 @@ export function modifierFactor(
     .filter(m => m.appliesTo === appliesTo && m.key === key)
     .reduce((acc, m) => acc * m.multiplier, 1)
 }
+

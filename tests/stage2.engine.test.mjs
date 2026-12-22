@@ -7,8 +7,7 @@ import path from 'node:path'
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 
-const loadLib = async p =>
-  import('data:text/javascript;base64,' + Buffer.from(fs.readFileSync(path.join(root, p), 'utf8')).toString('base64'))
+import { load as loadLib } from './_loader.mjs'
 
 const E = await import(path.join(root, 'build/engine/index.js'))
 const {
@@ -404,3 +403,4 @@ test('wrong-path play still closes the case and produces the alternative band', 
     assert.equal(resolveOutcome(doc, state).outcomeBandId, 'alternative')
   }
 })
+

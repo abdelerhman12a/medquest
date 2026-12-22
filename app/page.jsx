@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { loadProgress } from '../lib/progress'
+import { BUILD_LABEL } from '../lib/buildInfo'
 
 export default function Home() {
   const [data, setData] = useState(null)
@@ -32,6 +33,7 @@ export default function Home() {
         {sections.map(s => {
           const inSection = cases.filter(c => c.sectionId === s.id)
           const playable = inSection.filter(c => c.contentStatus !== 'pending').length
+          const wonHere = inSection.filter(c => progress.completed?.[c.id]).length
           return (
             <a key={s.id} href={`/section/${s.id}`} className="card clickable">
               <div className="row spread">
@@ -39,6 +41,7 @@ export default function Home() {
                 <span className={`pill ${playable ? 'good' : 'locked'}`}>{playable ? `${playable} playable` : 'pending'}</span>
               </div>
               <p className="sub">{s.subtitle}</p>
+              {wonHere ? <p className="small" style={{ marginTop: 8 }}>✓ {wonHere} of {inSection.length} completed</p> : null}
             </a>
           )
         })}
@@ -50,7 +53,8 @@ export default function Home() {
         </div>
         <p className="sub">The main case routes now use the improved Grab-based patient by default (classic patient still available via ?model=classic). This lab adds case-specific visual studies on the same shared base - illustrative adaptations, not anatomically validated.</p>
       </a>
-      <p className="footer-note">Educational simulation, synthetic patients only. Not for clinical care. Case answers follow the cited textbook pages; current clinical guidelines and local protocols may differ. Progress is saved on this browser only. Open-source stack: Next.js, Three.js, React Three Fiber.</p>
+      <p className="footer-note">Educational simulation, synthetic patients only. Not for clinical care. Case answers follow the cited textbook pages; current clinical guidelines and local protocols may differ. Progress is saved on this browser only. Open-source stack: Next.js, Three.js, React Three Fiber. <span className="buildstamp">{BUILD_LABEL}</span></p>
     </div>
   )
 }
+

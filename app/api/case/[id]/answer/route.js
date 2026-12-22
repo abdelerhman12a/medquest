@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getCase } from '../../../../../lib/cases'
 import { answer } from '../../../../../lib/engine'
+import { buildComparison } from '../../../../../lib/compare'
 
 export async function POST(req, { params }) {
   const { id } = await params
@@ -13,11 +14,13 @@ export async function POST(req, { params }) {
   const result = answer(c, session, optionId)
   if (result.error) return NextResponse.json(result, { status: 400 })
   const payload = { ...result }
+  // A case can only close on the win path now; there are no hearts and no losing branch.
   if (result.caseDone && result.session.state === 'won') {
     payload.summary = { pearls: c.pearls, outcome: c.outcome, source: c.source, organism: c.organism, family: c.family }
-  }
-  if (result.session.state === 'lost') {
-    payload.summary = { pearls: c.pearls, outcome: c.outcomeLost, source: c.source, organism: c.organism, family: c.family }
+    // The route comparison only exists once the case is closed: before that, naming the
+    // correct option per phase would hand the learner the answer key.
+    payload.comparison = buildComparison(c, result.session)
   }
   return NextResponse.json(payload)
 }
+

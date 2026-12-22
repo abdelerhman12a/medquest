@@ -3,10 +3,11 @@ import {Suspense,useMemo,useEffect} from 'react'
 import {Canvas,useLoader} from '@react-three/fiber'
 import {OrbitControls} from '@react-three/drei'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
+import {GLB_DECODERS} from '../lib/glbDecoders'
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js'
 import {Vector3,Quaternion,Matrix4,Group,Box3,MeshStandardMaterial,BufferGeometry,Float32BufferAttribute,Uint16BufferAttribute,SkinnedMesh,DoubleSide} from 'three'
 function Patient({which,gown}){
- const raw=useLoader(GLTFLoader,'/candidate7/'+which+'.glb')
+ const raw=useLoader(GLTFLoader,'/candidate7/'+which+'.glb',GLB_DECODERS)
  const data=useMemo(()=>{
  const model=clone(raw.scene),bones={};model.traverse(o=>{if(o.isBone)bones[o.name]=o});model.updateMatrixWorld(true);
  const maps=which==='sam'?{upper:['upperarm_l','upperarm_r'],lower:['lowerarm_l','lowerarm_r'],hand:['hand_l','hand_r'],thigh:['thigh_l','thigh_r'],calf:['calf_l','calf_r'],foot:['foot_l','foot_r'],head:'head'}:{upper:['LeftArm','RightArm'],lower:['LeftForeArm','RightForeArm'],hand:['LeftHand','RightHand'],thigh:['LeftUpLeg','RightUpLeg'],calf:['LeftLeg','RightLeg'],foot:['LeftFoot','RightFoot'],head:'Head'};
@@ -23,3 +24,4 @@ function Patient({which,gown}){
  return <><primitive object={data.root}/><mesh position={data.pillow}><boxGeometry args={[.42,.09,.50]}/><meshStandardMaterial color="#edf0eb"/></mesh></>
 }
 export default function CandidatePatientTrial({which='sam',close=false,gown=false}){return <Canvas camera={{position:close?[-1.05,1.02,-.85]:[-2.2,1.8,-2.4],fov:38}} dpr={1}><color attach="background" args={['#102630']}/><ambientLight intensity={.8}/><hemisphereLight args={['#dcecf5','#85888a',1.5]}/><directionalLight position={[-1,5,-2]} intensity={1.6}/><directionalLight position={[2,2,3]} intensity={.8}/><mesh position={[0,.4,0]}><boxGeometry args={[2.25,.18,.98]}/><meshStandardMaterial color="#91a9b5"/></mesh><mesh position={[0,.515,0]}><boxGeometry args={[2.20,.09,.94]}/><meshStandardMaterial color="#d8e2e5"/></mesh><Suspense fallback={null}><Patient which={which} gown={gown}/></Suspense><OrbitControls target={close?[-.48,.79,-.02]:[0,.65,0]}/></Canvas>}
+

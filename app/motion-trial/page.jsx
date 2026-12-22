@@ -41,3 +41,4 @@ export default function Trial(){
  <p style={{fontSize:14,color:'#b8ced9'}}>{info}</p><p style={{fontSize:13,color:'#7d9eac'}}>Quaternius CC0 | اختبار لتحريك المفاصل، وليس مريضًا نهائيًا. الوجه والوضع على السرير وربط الحركة بالأعراض لم تُنجز بعد.</p>
  </main>
 }
+

@@ -15,28 +15,35 @@ import type { CaseDocument } from '../types.js'
 export const ehecCase: CaseDocument = {
   schemaVersion: 1,
   id: 'ehec-hus',
-  title: 'Bloody Diarrhea After a Barbecue',
+  title: 'Bloody Diarrhoea After a Barbecue',
   organism: 'Enterohemorrhagic Escherichia coli (EHEC) O157:H7',
   sectionId: 'bacteriology-2',
   contentStatus: 'book',
   vignette:
-    'A 4-year-old boy develops crampy abdominal pain and watery diarrhea 3 days after eating undercooked ground beef at a family barbecue. Over 48 hours the stools become grossly bloody. He has no high fever, is drinking poorly, and his mother notes he has passed little urine today.',
+    'A 4-year-old boy develops crampy abdominal pain and watery diarrhoea 3 days after eating undercooked ground beef at a family barbecue. Over 48 hours the stools become grossly bloody. He has no high fever, is drinking poorly, and his mother notes he has passed little urine today.',
   sourceRefs: [
-    'Infection and Immunity (S5) Theoretical - Section 1: Bacteriology, printed pp. 56-60 (E. coli characters, diarrheagenic groups incl. EHEC, lab diagnosis)',
+    'Infection and Immunity (S5) Theoretical - Section 1: Bacteriology, printed pp. 56-60 (E. coli characters, diarrhoeagenic groups incl. EHEC, lab diagnosis)',
     'Same textbook, Table 1.6 (EHEC O157:H7, verotoxin, HUS)',
     'Management framing aligned with CDC STEC guidance as summarised in the Stage 1 case; guideline text not redistributed',
   ],
+  patient: {
+    name: 'Youssef H.', // synthetic: assembled for the chart header, not a real patient record
+    ageYears: 4,
+    sex: 'male',
+    weightKg: 16,
+    allergies: 'None known',
+  },
 
   initialState: {
     vitals: { hr: 128, bpSys: 95, bpDia: 60, rr: 24, temp: 37.4, spo2: 99 },
     labs: { creatinine: 0.5, platelets: 260, hemoglobin: 12.4 },
-    flags: { dehydration: true, bloodyDiarrhea: true, afebrile: true },
+    flags: { dehydration: true, bloodyDiarrhoea: true, afebrile: true },
   },
 
   claims: [
     {
       id: 'c-ehec-classic',
-      text: 'Bloody diarrhea with little or no fever, starting 3-4 days after a high-risk food such as undercooked ground beef, is the classic STEC syndrome; invasive dysentery usually brings high fever and toxicity.',
+      text: 'Bloody diarrhoea with little or no fever, starting 3-4 days after a high-risk food such as undercooked ground beef, is the classic STEC syndrome; invasive dysentery usually brings high fever and toxicity.',
       type: 'interpretation',
       confidence: 'established',
       reviewRequired: false,
@@ -45,7 +52,7 @@ export const ehecCase: CaseDocument = {
           id: 'src-book-56-60',
           kind: 'textbook',
           ref: 'printed pp. 56-60',
-          note: 'E. coli characters and the diarrheagenic groups, including EHEC clinical picture',
+          note: 'E. coli characters and the diarrhoeagenic groups, including EHEC clinical picture',
         },
       ],
     },
@@ -56,7 +63,7 @@ export const ehecCase: CaseDocument = {
       confidence: 'established',
       reviewRequired: false,
       provenance: [
-        { id: 'src-book-60', kind: 'textbook', ref: 'printed p. 60', note: 'laboratory diagnosis of E. coli diarrhea' },
+        { id: 'src-book-60', kind: 'textbook', ref: 'printed p. 60', note: 'laboratory diagnosis of E. coli diarrhoea' },
         {
           id: 'src-cdc-stec',
           kind: 'guideline',
@@ -125,7 +132,7 @@ export const ehecCase: CaseDocument = {
     },
     {
       id: 'c-ehec-antimotility',
-      text: 'Antimotility agents should be avoided in bloody diarrhea and suspected STEC: they may raise the risk of complications including toxic megacolon and HUS.',
+      text: 'Antimotility agents should be avoided in bloody diarrhoea and suspected STEC: they may raise the risk of complications including toxic megacolon and HUS.',
       type: 'risk',
       confidence: 'contested',
       reviewRequired: true,
@@ -140,7 +147,7 @@ export const ehecCase: CaseDocument = {
     },
     {
       id: 'c-ehec-fluids',
-      text: 'Supportive care is the treatment: prompt isotonic IV rehydration with frequent reassessment of urine output, CBC and creatinine, adjusting fluids to what those show. Evidence in children with O157 infection suggests early IV fluids within the first 4 days of diarrhea may reduce the risk of renal failure - a risk reduction, not a guarantee.',
+      text: 'Supportive care is the treatment: prompt isotonic IV rehydration with frequent reassessment of urine output, CBC and creatinine, adjusting fluids to what those show. Evidence in children with O157 infection suggests early IV fluids within the first 4 days of diarrhoea may reduce the risk of renal failure - a risk reduction, not a guarantee.',
       type: 'recommendation',
       confidence: 'established',
       reviewRequired: true,
@@ -191,17 +198,19 @@ export const ehecCase: CaseDocument = {
       id: 'assessment',
       kind: 'action',
       prompt:
-        'Bloody diarrhea in a child points to several causes. Which feature here most specifically raises suspicion of Shiga toxin-producing E. coli (STEC/EHEC) rather than invasive dysentery?',
+        'Bloody diarrhoea in a child points to several causes. Which feature here most specifically raises suspicion of Shiga toxin-producing E. coli (STEC/EHEC) rather than invasive dysentery?',
+      chartPrompt:
+        'Bloody diarrhoea in a child points to several causes. Which feature here most specifically narrows this toward a toxin-mediated colitis rather than an invasive dysentery?',
       options: [
         {
           id: 'a',
           label:
-            'Grossly bloody diarrhea with cramping but little or no fever, starting 3-4 days after a high-risk food (undercooked ground beef).',
+            'Grossly bloody diarrhoea with cramping but little or no fever, starting 3-4 days after a high-risk food (undercooked ground beef).',
           preferred: true,
           effects: [{ kind: 'flag', name: 'stecSuspected', value: true }],
           claimIds: ['c-ehec-classic'],
           feedback:
-            'This is the classic STEC syndrome: bloody diarrhea that typically spares fever, after a 3-4 day incubation. Shigella and other invasive causes usually bring high fever and toxicity.',
+            'This is the classic STEC syndrome: bloody diarrhoea that typically spares fever, after a 3-4 day incubation. Shigella and other invasive causes usually bring high fever and toxicity.',
           reviewRequired: false,
         },
         {
@@ -211,7 +220,7 @@ export const ehecCase: CaseDocument = {
           effects: [],
           claimIds: ['c-ehec-classic'],
           feedback:
-            'Cramping is common to nearly all infectious diarrheas and does not separate STEC from other causes.',
+            'Cramping is common to nearly all infectious diarrhoeas and does not separate STEC from other causes.',
           reviewRequired: false,
         },
         {
@@ -230,11 +239,14 @@ export const ehecCase: CaseDocument = {
       id: 'investigations',
       kind: 'action',
       prompt: 'Which laboratory workup both confirms STEC and watches for its most dangerous complication?',
+      chartPrompt: 'Which laboratory workup both confirms the organism and watches for its most dangerous complication?',
       options: [
         {
           id: 'a',
           label:
             'Stool culture on sorbitol-MacConkey agar plus a Shiga toxin (stx) assay, and baseline CBC with creatinine and electrolytes.',
+          chartLabel:
+            "Stool culture on selective agar plus a toxin-gene assay, and baseline CBC with creatinine and electrolytes.",
           preferred: true,
           effects: [
             { kind: 'flag', name: 'cultureSent', value: true },
@@ -261,7 +273,7 @@ export const ehecCase: CaseDocument = {
           effects: [],
           claimIds: ['c-ehec-sorbitol'],
           feedback:
-            'Parasites do not explain acute afebrile bloody diarrhea after undercooked beef; the test that changes management is bacterial culture plus toxin detection.',
+            'Parasites do not explain acute afebrile bloody diarrhoea after undercooked beef; the test that changes management is bacterial culture plus toxin detection.',
           reviewRequired: false,
         },
       ],
@@ -285,6 +297,7 @@ export const ehecCase: CaseDocument = {
         {
           id: 'b',
           label: 'Progression to HUS is the expected course in every child with EHEC.',
+          chartLabel: 'Progression to HUS is the expected course in every child with this infection.',
           preferred: false,
           effects: [],
           claimIds: ['c-ehec-hus-incidence'],
@@ -307,6 +320,7 @@ export const ehecCase: CaseDocument = {
       id: 'treatment',
       kind: 'action',
       prompt: 'The key management decision. Which approach is correct for suspected or confirmed STEC infection?',
+      chartPrompt: 'The key management decision. Which approach is correct for this suspected infection?',
       options: [
         {
           id: 'a',
@@ -324,7 +338,7 @@ export const ehecCase: CaseDocument = {
           ],
           claimIds: ['c-ehec-fluids', 'c-ehec-no-dose'],
           feedback:
-            'Supportive care is the treatment. Evidence in children with O157 infection suggests early IV fluids within the first 4 days of diarrhea may decrease the risk of renal failure - a risk reduction, not a guarantee. Fluid plans are individualized, and this scenario deliberately prescribes no doses.',
+            'Supportive care is the treatment. Evidence in children with O157 infection suggests early IV fluids within the first 4 days of diarrhoea may decrease the risk of renal failure - a risk reduction, not a guarantee. Fluid plans are individualized, and this scenario deliberately prescribes no doses.',
           reviewRequired: true,
         },
         {
@@ -344,7 +358,7 @@ export const ehecCase: CaseDocument = {
         },
         {
           id: 'c',
-          label: 'Give loperamide to stop the bloody diarrhea.',
+          label: 'Give loperamide to stop the bloody diarrhoea.',
           preferred: false,
           effects: [
             { kind: 'lab', key: 'platelets', delta: -15 },
@@ -353,7 +367,7 @@ export const ehecCase: CaseDocument = {
           ],
           claimIds: ['c-ehec-antimotility'],
           feedback:
-            'Antimotility agents should be avoided in bloody diarrhea and suspected STEC: they may increase the risk of complications including toxic megacolon, HUS and neurologic complications. Again a raised risk, not a certainty. The lab movement shown is illustrative.',
+            'Antimotility agents should be avoided in bloody diarrhoea and suspected STEC: they may increase the risk of complications including toxic megacolon, HUS and neurologic complications. Again a raised risk, not a certainty. The lab movement shown is illustrative.',
           reviewRequired: true,
         },
       ],
@@ -393,6 +407,7 @@ export const ehecCase: CaseDocument = {
         {
           id: 'c',
           label: 'Repeat the stool culture only, and act on it if O157 is confirmed.',
+          chartLabel: 'Repeat the stool culture only, and act on it if the toxin-producing pathogen is confirmed.',
           preferred: false,
           effects: [{ kind: 'flag', name: 'cultureOnlyFollowUp', value: true }],
           claimIds: ['c-ehec-sorbitol'],
@@ -442,7 +457,7 @@ export const ehecCase: CaseDocument = {
   preferredPath: {
     optionIds: ['a', 'a', 'a', 'a', 'a'],
     summary:
-      'Recognise the afebrile bloody-diarrhea syndrome, send sorbitol-MacConkey culture plus Shiga toxin assay with baseline CBC and creatinine, predict a likely recovery that still needs HUS surveillance, treat with prompt isotonic fluids and no antibiotics or antimotility agent, then reassess clinically and in the labs over the following week.',
+      'Recognise the afebrile bloody-diarrhoea syndrome, send sorbitol-MacConkey culture plus Shiga toxin assay with baseline CBC and creatinine, predict a likely recovery that still needs HUS surveillance, treat with prompt isotonic fluids and no antibiotics or antimotility agent, then reassess clinically and in the labs over the following week.',
   },
 
   outcomeBands: [
@@ -468,3 +483,4 @@ export const ehecCase: CaseDocument = {
     'Stool culture timing, public-health reporting and outbreak investigation are out of scope for this slice.',
   ],
 }
+

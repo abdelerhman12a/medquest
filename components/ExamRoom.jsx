@@ -10,6 +10,7 @@ import CaseNeckSigns from './CaseNeckSigns'
 import CasePatientFigure from './CasePatientFigure'
 import SceneErrorBoundary from './SceneErrorBoundary'
 import { Patient as GrabPatient } from './CaseAdaptedPatient'
+import { SceneLights, ROOM_VIEWS } from './scene-rig'
 import { ADULT_HEIGHT_M, heightForAgeYears } from '../lib/heightForAge'
 
 // All geometry is original, built from primitives. No external assets.
@@ -367,13 +368,10 @@ export default function ExamRoom({ condition = 0.8, presentation = null, rr = 14
         <div className="gamelabel" style={{ position: 'absolute', bottom: 8, left: 8, right: 8 }}>3D scene failed to render - showing the 2D case figure instead.</div>
       </div>
     )}>
-    <Canvas camera={{ position: camOverride ? camOverride.cam : [3.4, 2.6, 4.2], fov: 50 }} dpr={[1, 1.75]}>
-      <color attach="background" args={['#070c1c']} />
-      <ambientLight intensity={0.65} />
-      <directionalLight position={[4, 6, 3]} intensity={1.25} color="#fff2df" />
-      <directionalLight position={[-3, 4, 2]} intensity={0.35} color="#bcd2ff" />
-      <pointLight position={[-3, 3, -2]} intensity={0.5} color="#5aa2ff" />
-      <spotLight position={[0.5, 4.5, 1.5]} angle={0.6} penumbra={0.7} intensity={0.9} color="#ffe9c4" target-position={[0, 0.6, 0]} />
+    <Canvas camera={{ position: camOverride ? camOverride.cam : ROOM_VIEWS.bedside.pos, fov: ROOM_VIEWS.bedside.fov }} dpr={[1, 1.75]}>
+      {/* Same rig as /chart/bay-2 (see ./scene-rig): the case page used to run its own
+          dim ambient-only setup, which left the patient a silhouette on the bed. */}
+      <SceneLights />
       <Suspense fallback={null}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
           <planeGeometry args={[12, 12]} />
@@ -415,7 +413,7 @@ export default function ExamRoom({ condition = 0.8, presentation = null, rr = 14
       </Suspense>
       {camOverride
         ? <CamTarget target={camOverride.tgt} />
-        : <OrbitControls enablePan={false} minDistance={1.2} maxDistance={8} maxPolarAngle={Math.PI / 2.05} />}
+        : <OrbitControls enablePan={false} minDistance={ROOM_VIEWS.bedside.mind} maxDistance={ROOM_VIEWS.bedside.maxd} target={ROOM_VIEWS.bedside.target} minPolarAngle={0.25} maxPolarAngle={Math.PI / 2 - 0.03} />}
     </Canvas>
     </SceneErrorBoundary>
   )

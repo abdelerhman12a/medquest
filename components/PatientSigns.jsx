@@ -255,3 +255,4 @@ export default function PatientSigns({ signs = [], skin = '#e8c49a', sites: site
     </group>
   )
 }
+

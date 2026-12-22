@@ -16,3 +16,4 @@ execFileSync(path.join(root, 'node_modules', '.bin', 'tsc'), ['-p', path.join(ro
 mkdirSync(outDir, { recursive: true })
 writeFileSync(path.join(outDir, 'package.json'), JSON.stringify({ type: 'module' }, null, 2) + '\n')
 console.log(`engine built -> ${path.relative(root, outDir)}`)
+

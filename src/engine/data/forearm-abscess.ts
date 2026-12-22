@@ -18,6 +18,13 @@ export const forearmAbscessCase: CaseDocument = {
   sourceRefs: [
     'Infection and Immunity (S5) Theoretical - Section 1: Bacteriology, printed pp. 3-6 (S. aureus diseases, diagnosis, MRSA)',
   ],
+  patient: {
+    name: 'Karim A.', // synthetic chart header for the case, not a real patient record
+    ageYears: 24,
+    sex: 'male',
+    weightKg: 78,
+    allergies: 'None known',
+  },
 
   initialState: {
     vitals: { hr: 108, bpSys: 112, bpDia: 72, rr: 19, temp: 38.9, spo2: 98 },
@@ -123,19 +130,42 @@ export const forearmAbscessCase: CaseDocument = {
           id: 'b',
           label: 'Start oral antibiotics alone and review him in two weeks.',
           preferred: false,
-          effects: [],
+          // No source control: the pus collection stays where it is, so the systemic inflammatory
+          // response carries on instead of settling. Small, visible moves over the next hours
+          // (fever up ~0.5 C, HR up ~14, RR up ~3, BP softens ~6/4 mmHg). Nothing here says the
+          // agent is inactive: at this point the pus has not even been cultured, so the authored
+          // message is the missing drainage, not antimicrobial failure.
+          effects: [
+            { kind: 'vital', key: 'temp', delta: 0.5 },
+            { kind: 'vital', key: 'hr', delta: 14 },
+            { kind: 'vital', key: 'rr', delta: 3 },
+            { kind: 'vital', key: 'bpSys', delta: -6 },
+            { kind: 'vital', key: 'bpDia', delta: -4 },
+            { kind: 'vital', key: 'spo2', delta: -1 },
+            { kind: 'flag', name: 'pusCollectionUndrained', value: true },
+          ],
           claimIds: ['c-sa-drainage'],
           feedback:
-            'Antibiotics without draining a formed abscess leave the pus collection in place and the fever persists.',
+            'The pus collection is still there, so nothing is being drained and the illness does not settle: over the next hours his temperature climbs instead of falling, he stays tachycardic and breathes faster, his blood pressure softens and the swelling becomes more tense and tender. This is the cost of missing source control, not proof that an antibiotic failed - the pus has not even been sent for culture yet.',
           reviewRequired: false,
         },
         {
           id: 'c',
           label: 'Apply ice and a tight bandage to limit the spread.',
           preferred: false,
-          effects: [],
+          // Same error class as `b`: a dressing over a formed abscess is not source control, so the
+          // collection persists. Deltas are deliberately a little smaller than `b`.
+          effects: [
+            { kind: 'vital', key: 'temp', delta: 0.4 },
+            { kind: 'vital', key: 'hr', delta: 10 },
+            { kind: 'vital', key: 'rr', delta: 2 },
+            { kind: 'vital', key: 'bpSys', delta: -4 },
+            { kind: 'vital', key: 'bpDia', delta: -3 },
+            { kind: 'flag', name: 'pusCollectionUndrained', value: true },
+          ],
           claimIds: ['c-sa-drainage'],
-          feedback: 'Compression does not treat a pus collection; it delays definitive management.',
+          feedback:
+            'Compression does not treat a pus collection; it delays definitive management, and the fever and tachycardia carry on while the swelling stays tense.',
           reviewRequired: false,
         },
       ],
@@ -144,6 +174,8 @@ export const forearmAbscessCase: CaseDocument = {
       id: 'investigations',
       kind: 'action',
       prompt: 'Pus is sent to the lab. Which finding set identifies S. aureus and distinguishes it from streptococci?',
+      chartPrompt:
+        "Pus is sent to the lab. Which finding set identifies this Gram-positive coccus and distinguishes it from streptococci?",
       options: [
         {
           id: 'a',
@@ -181,11 +213,15 @@ export const forearmAbscessCase: CaseDocument = {
       kind: 'prediction',
       prompt:
         'Culture grows S. aureus and susceptibility shows resistance to all beta-lactams via mecA. Before you write the plan: what do you expect?',
+      chartPrompt:
+        "Culture grows a Gram-positive coccus and susceptibility shows resistance to all beta-lactams via mecA. Before you write the plan: what do you expect?",
       options: [
         {
           id: 'a',
           label:
             'Drainage plus an agent active against MRSA, guided by the susceptibility report, should control the infection; the choice of agent follows local protocol.',
+          chartLabel:
+            "Drainage plus an agent active against this resistant isolate, guided by the susceptibility report; the choice of agent follows local protocol.",
           preferred: true,
           effects: [],
           claimIds: ['c-sa-vancomycin', 'c-sa-drainage'],
@@ -217,10 +253,14 @@ export const forearmAbscessCase: CaseDocument = {
       id: 'treatment',
       kind: 'action',
       prompt: 'What is the definitive treatment plan for this MRSA abscess with systemic signs?',
+      chartPrompt:
+        "What is the definitive treatment plan for this abscess with systemic signs?",
       options: [
         {
           id: 'a',
           label: 'Surgical drainage plus an anti-MRSA agent guided by the susceptibility report (the textbook names vancomycin; local protocol decides the agent).',
+          chartLabel:
+            'Surgical drainage plus an agent active against the resistant isolate, guided by the susceptibility report (local protocol decides the drug).',
           preferred: true,
           effects: [
             { kind: 'vital', key: 'temp', delta: -1.6 },
@@ -286,3 +326,4 @@ export const forearmAbscessCase: CaseDocument = {
     'Imaging of the collection and operative technique are out of scope for this slice.',
   ],
 }
+

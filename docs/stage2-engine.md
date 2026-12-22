@@ -67,12 +67,12 @@ EHEC (`ehec-hus`):
    or delete the number.
 2. `c-ehec-antibiotics` - the antimicrobial / HUS association (direction and magnitude) is
    contested in the literature; wording must stay "may increase risk", never "causes".
-3. `c-ehec-antimotility` - antimotility avoidance in bloody diarrhea: guideline position, thin
+3. `c-ehec-antimotility` - antimotility avoidance in bloody diarrhoea: guideline position, thin
    trial evidence.
 4. `c-ehec-fluids` - "early IV fluids within the first 4 days" comes from observational pediatric
    data; the recommendation wording needs sign-off.
 5. `c-ehec-monitoring` - how long to keep watching platelets and creatinine after an afebrile
-   bloody diarrhea is institution-dependent.
+   bloody diarrhoea is institution-dependent.
 6. The `ev-day4-reassessment` modifier (0.9 multiplier on heart rate) is an authored teaching
    magnitude, not a measured effect size.
 
@@ -94,3 +94,4 @@ Forearm abscess (`staph-aureus-abscess`):
   orders.
 - No defence-in-depth against a malicious case document beyond `parseCase`; no fuzzing.
 - Nothing pushed, merged or deployed. Branch `feat/explore-engine` only, no remotes configured.
+

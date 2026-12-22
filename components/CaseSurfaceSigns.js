@@ -12,3 +12,4 @@ export function createCaseSigns(body,bones,id){
  if(id==='cholera'){patch(forearm('Right'),middle('Right'),.017,'#c7a68c',.012,'skin-tent',4)}
  return {group,info,triangles:group.children.reduce((n,o)=>n+(o.geometry.index?.count||0)/3,0)}
 }
+

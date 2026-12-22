@@ -4,10 +4,11 @@ import {Canvas,useLoader,useFrame} from '@react-three/fiber'
 import {OrbitControls,RoundedBox} from '@react-three/drei'
 import {createGrabAbscess} from './GrabAbscess'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
+import {GLB_DECODERS} from '../lib/glbDecoders'
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js'
 import {Vector3,Quaternion,Matrix4,Group,Box3,Float32BufferAttribute} from 'three'
 function Patient({which,gown,onInspect}){
- const raw=useLoader(GLTFLoader,'/candidate7/'+which+'.glb')
+ const raw=useLoader(GLTFLoader,'/candidate7/'+which+'.glb',GLB_DECODERS)
  const data=useMemo(()=>{
  const model=clone(raw.scene),bones={};model.traverse(o=>{if(o.isBone)bones[o.name]=o});model.updateMatrixWorld(true);
  const maps=which==='sam'?{upper:['upperarm_l','upperarm_r'],lower:['lowerarm_l','lowerarm_r'],hand:['hand_l','hand_r'],thigh:['thigh_l','thigh_r'],calf:['calf_l','calf_r'],foot:['foot_l','foot_r'],head:'head'}:{upper:['LeftArm','RightArm'],lower:['LeftForeArm','RightForeArm'],hand:['LeftHand','RightHand'],thigh:['LeftUpLeg','RightUpLeg'],calf:['LeftLeg','RightLeg'],foot:['LeftFoot','RightFoot'],head:'Head'};
@@ -30,3 +31,4 @@ model.traverse(o=>{if(o.isMesh){count++;tris+=(o.geometry.index?o.geometry.index
  return <><primitive object={data.root}/>{clinical&&<primitive object={clinical.lesion} onClick={onInspect}/>}<RoundedBox position={data.pillow} args={[.42,.09,.50]} radius={.035} smoothness={3}><meshStandardMaterial color="#edf0eb" roughness={1}/></RoundedBox></>
 }
 export default function ClinicalGrabTrial({which='grab',close=false,gown=false,onInspect,face=false}){return <Canvas camera={{position:face?[-1.2,1.12,-.75]:close?[-.35,1.35,-.05]:[-2.2,1.8,-2.4],fov:38}} dpr={1}><color attach="background" args={['#102630']}/><ambientLight intensity={.8}/><hemisphereLight args={['#dcecf5','#85888a',1.5]}/><directionalLight position={[-1,5,-2]} intensity={1.6}/><directionalLight position={[2,2,3]} intensity={.8}/><mesh position={[0,.4,0]}><boxGeometry args={[2.25,.18,.98]}/><meshStandardMaterial color="#91a9b5"/></mesh><mesh position={[0,.515,0]}><boxGeometry args={[2.20,.09,.94]}/><meshStandardMaterial color="#d8e2e5"/></mesh><Suspense fallback={null}><Patient which={which} gown={gown} onInspect={onInspect}/></Suspense><OrbitControls target={face?[-.69,.77,0]:close?[-.12,.735,-.223]:[0,.65,0]}/></Canvas>}
+

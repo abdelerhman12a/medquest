@@ -30,3 +30,4 @@ export default class SceneErrorBoundary extends Component {
     return this.props.children
   }
 }
+

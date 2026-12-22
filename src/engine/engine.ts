@@ -380,3 +380,4 @@ export function resolveOutcome(caseDoc: CaseDocument, state: EngineState): Predi
 export function decisionCount(state: EngineState): number {
   return state.log.filter(e => e.type === 'decision' || e.type === 'prediction').length
 }
+

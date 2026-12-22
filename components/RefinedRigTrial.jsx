@@ -65,3 +65,4 @@ export default function RefinedRigTrial({onInfo}){
  <Suspense fallback={null}><Rig onInfo={onInfo}/></Suspense>
  <gridHelper args={[8,16,'#32565d','#19343d']}/><OrbitControls target={[0,.65,0]} enablePan={false}/></Canvas>
 }
+

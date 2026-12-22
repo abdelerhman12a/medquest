@@ -5,6 +5,8 @@ import {OrbitControls,RoundedBox} from '@react-three/drei'
 import {createGrabAbscess} from './GrabAbscess'
 import {createCaseSigns} from './CaseSurfaceSigns'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
+// grab-lite.glb is Meshopt-compressed; the loader needs the decoder before it parses.
+import {GLB_DECODERS} from '../lib/glbDecoders'
 import {ADULT_HEIGHT_M,heightForAgeYears} from '../lib/heightForAge'
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js'
 import {Vector3,Quaternion,Matrix4,Group,Box3,Float32BufferAttribute} from 'three'
@@ -12,7 +14,7 @@ import {Vector3,Quaternion,Matrix4,Group,Box3,Float32BufferAttribute} from 'thre
 // WHO median height for the case's stated age - still an adult body in proportion, which the
 // UI note says plainly.
 export function Patient({which='grab-lite',gown,onInspect,caseId,rr,pillow=true,build='adult',ageYears}){
- const raw=useLoader(GLTFLoader,'/candidate7/'+which+'.glb')
+ const raw=useLoader(GLTFLoader,'/candidate7/'+which+'.glb',GLB_DECODERS)
  const data=useMemo(()=>{
  const model=clone(raw.scene),bones={};model.traverse(o=>{if(o.isBone)bones[o.name]=o});model.updateMatrixWorld(true);
  const maps=which==='sam'?{upper:['upperarm_l','upperarm_r'],lower:['lowerarm_l','lowerarm_r'],hand:['hand_l','hand_r'],thigh:['thigh_l','thigh_r'],calf:['calf_l','calf_r'],foot:['foot_l','foot_r'],head:'head'}:{upper:['LeftArm','RightArm'],lower:['LeftForeArm','RightForeArm'],hand:['LeftHand','RightHand'],thigh:['LeftUpLeg','RightUpLeg'],calf:['LeftLeg','RightLeg'],foot:['LeftFoot','RightFoot'],head:'Head'};

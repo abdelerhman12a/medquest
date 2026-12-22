@@ -109,12 +109,16 @@ const optionSchema = z.strictObject({
   claimIds: z.array(z.string().min(1)),
   feedback: z.string().min(1),
   reviewRequired: z.boolean(),
+  // optional chart-safe copy; see DecisionOption.chartLabel
+  chartLabel: z.string().min(1).optional(),
 })
 
 const phaseSchema = z.strictObject({
   id: z.string().min(1),
   kind: z.enum(['action', 'prediction', 'monitoring']),
   prompt: z.string().min(1),
+  // optional chart-safe copy; see DecisionPhase.chartPrompt
+  chartPrompt: z.string().min(1).optional(),
   options: z.array(optionSchema).min(2),
 })
 
@@ -127,6 +131,15 @@ export const caseDocumentSchema = z
     sectionId: z.string().min(1),
     vignette: z.string().min(1),
     sourceRefs: z.array(z.string().min(1)).min(1),
+    patient: z
+      .strictObject({
+        name: z.string().min(1),
+        ageYears: z.number().int().min(0).max(120),
+        sex: z.enum(['male', 'female']),
+        weightKg: z.number().finite().positive().optional(),
+        allergies: z.string().min(1).optional(),
+      })
+      .optional(),
     contentStatus: z.enum(['book', 'guideline', 'draft']),
     initialState: z.strictObject({
       vitals: vitalsSchema,
@@ -235,3 +248,4 @@ export function safeParseCase(
     issues: res.error.issues.map(i => `${i.path.join('.') || '(root)'}: ${i.message}`),
   }
 }
+
