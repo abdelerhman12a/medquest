@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    name: install, build, test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # `npm run build` runs the prebuild step (scripts/build-engine.mjs -> build/engine)
+      # and then `next build`, which is the same sequence Vercel runs.
+      - name: Build (engine + Next)
+        run: npm run build
+
+      - name: Unit and content tests
+        run: |
+          node --test tests/engine.test.mjs
+          node --test tests/audit.content.test.mjs
+          node --test tests/compare.test.mjs
+          node --test tests/display.strings.test.mjs
+          node --test tests/motion.test.mjs
+          node --test tests/roster.progress.test.mjs
+          node --test tests/vitals.bands.test.mjs
+          node --test tests/stage2.engine.test.mjs
+          node --test tests/wrong-treatment.t1.test.mjs
+          node --test tests/engine.bridge.test.mjs
+
+      # tests/api.integration.test.mjs needs a running server on a fixed port, so it is not
+      # part of this job; it is run locally with `next start` when the API changes.
