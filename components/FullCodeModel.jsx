@@ -24,6 +24,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 import * as THREE from 'three'
 import { SceneLights, VIEWS } from './scene-rig'
+import { GLB_DECODERS } from '../lib/glbDecoders'
 import { useReducedMotion } from '../lib/useReducedMotion'
 import { modelSizeLabel } from '../lib/modelStatus'
 
@@ -35,7 +36,7 @@ function getLoader() {
   if (!sharedLoader) {
     const draco = new DRACOLoader()
     draco.setDecoderPath(`${ASSET_ROOT}/draco/`)
-    sharedLoader = new GLTFLoader()
+    sharedLoader = GLB_DECODERS(new GLTFLoader())
     sharedLoader.setDRACOLoader(draco)
   }
   return sharedLoader
@@ -942,4 +943,3 @@ export default function FullCodeModel({
     </Canvas>
   )
 }
-
