@@ -870,6 +870,34 @@ function FramePatient({ boundsRef, mode }) {
 }
 
 
+// Orbit distances sized from the room the camera is standing in. The
+// resuscitation bay is about half the size of the low-acuity ward, so one
+// shared 7 m radius let the camera swing out through its partition and walls.
+// The radius is measured to the nearest wall, and never allowed to shrink below
+// the authored default framing or to grow so far that the camera sits on a wall.
+function bayOrbitLimits(box, view) {
+  const t = view.target
+  const startDist = Math.hypot(
+    view.pos[0] - t[0],
+    view.pos[1] - t[1],
+    view.pos[2] - t[2]
+  )
+  const minDistance = Math.max(view.mind, 1.0)
+  let maxDistance = view.maxd
+  if (box && !box.isEmpty()) {
+    const wall = Math.min(
+      t[0] - box.min.x,
+      box.max.x - t[0],
+      t[2] - box.min.z,
+      box.max.z - t[2]
+    )
+    if (isFinite(wall) && wall > 0) {
+      maxDistance = Math.min(view.maxd, Math.max(startDist + 0.6, wall - 0.8))
+    }
+  }
+  return { minDistance, maxDistance }
+}
+
 // Keep the camera inside the room it is standing in. A radius clamp has to use
 // the nearest wall in every direction, which is far too tight in a bay with a
 // partition (and would shrink the authored default framing), so instead the
@@ -917,6 +945,7 @@ export default function FullCodeModel({
   // camera inside that room.
   const [bayBox, setBayBox] = useState(null)
   const onBayBounds = useCallback(box => setBayBox(box), [])
+  const orbit = bayOrbitLimits(bayBox, VIEWS[key])
   const canvasRef = useRef(null)
   const label =
     canvasLabel ||
@@ -969,8 +998,8 @@ export default function FullCodeModel({
         <OrbitControls
           enablePan={false}
           enableRotate
-          minDistance={VIEWS[key].mind}
-          maxDistance={VIEWS[key].maxd}
+          minDistance={orbit.minDistance}
+          maxDistance={orbit.maxDistance}
           target={VIEWS[key].target}
           minPolarAngle={0.25}
           maxPolarAngle={Math.PI / 2 - 0.03}
