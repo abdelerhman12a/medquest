@@ -106,9 +106,15 @@ function clamp01(n) {
   return n < 0 ? 0 : n > 1 ? 1 : n
 }
 
-export const BAY_SCENE = {
-  url: `${ASSET_ROOT}/scenes/lowacuity/LowAcuity.gltf`,
-  label: 'LowAcuity.gltf',
+export const BAY_SCENES = {
+  'low-acuity': {
+    url: `${ASSET_ROOT}/scenes/lowacuity/LowAcuity.gltf`,
+    label: 'LowAcuity.gltf',
+  },
+  'resuscitation': {
+    url: `${ASSET_ROOT}/scenes/resuscitationbay/ResuscitationBay.glb`,
+    label: 'ResuscitationBay.glb',
+  },
 }
 
 // The patient is bedded down, not standing on a grid: these are the bed-mounted
@@ -201,28 +207,29 @@ function countMaterials(root) {
 
 // --- the ward bay -----------------------------------------------------------
 
-function WardBay({ distress = 0 }) {
-  const room = useGltf(BAY_SCENE.url)
+function WardBay({ distress = 0, scene = 'low-acuity' }) {
+  const bayScene = BAY_SCENES[scene] || BAY_SCENES['low-acuity']
+  const room = useGltf(bayScene.url)
   const screens = useRef([])
 
   useEffect(() => {
     if (!room.gltf) return
-    const scene = room.gltf.scene
-    prune(scene)
+    const sceneObj = room.gltf.scene
+    prune(sceneObj)
     // Z-up export -> Y-up world, then slide the bay so the bed sits at the origin
-    scene.rotation.set(-Math.PI / 2, 0, 0)
-    scene.position.set(0.015, 0, 0.111)
+    sceneObj.rotation.set(-Math.PI / 2, 0, 0)
+    sceneObj.position.set(0.015, 0, 0.111)
     // The bay export ships its own ceiling rig: two directional "Sun" lights at
     // 683 lux each. Left as-is they blow every surface to pure white and the
     // textures disappear, so bring them down to lamp-level and let the small
     // three-point rig in <Lights /> do the rest.
-    scene.traverse(o => {
+    sceneObj.traverse(o => {
       if (!o.isLight) return
       if (o.intensity > 5) o.intensity = Math.min(1.0, o.intensity * 0.0014)
     })
     // the wall monitor's screen: the bedside read the learner looks at first
     const found = []
-    scene.traverse(o => {
+    sceneObj.traverse(o => {
       if (!o.isMesh || !o.material) return
       const mats = Array.isArray(o.material) ? o.material : [o.material]
       mats.forEach(m => {
@@ -238,7 +245,7 @@ function WardBay({ distress = 0 }) {
       })
     })
     screens.current = found
-    scene.updateMatrixWorld(true)
+    sceneObj.updateMatrixWorld(true)
   }, [room.gltf])
 
   // Monitor screens sit at a steady alarm colour when motion is reduced instead of pulsing.
@@ -866,6 +873,7 @@ export default function FullCodeModel({
   className,
   distress = 0,
   posture = 'supine',
+  scene = 'low-acuity',
   canvasLabel,
   children,
 }) {
@@ -909,7 +917,7 @@ export default function FullCodeModel({
       <Suspense fallback={null}>
         <SceneLights />
         <Rig mode={key} />
-        <WardBay distress={distress} />
+        <WardBay distress={distress} scene={scene} />
         <BedPatient
           bodyUrl={model.url}
           heightM={heightM}
