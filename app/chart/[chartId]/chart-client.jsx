@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import FullCodeModel, { ANIM_LIBRARY, BAY_SCENE, PATIENT_MODELS } from '../../../components/FullCodeModel'
+import FullCodeModel, { ANIM_LIBRARY, BAY_SCENES, PATIENT_MODELS } from '../../../components/FullCodeModel'
 import SceneErrorBoundary from '../../../components/SceneErrorBoundary'
 import { formatAssetLine } from '../../../lib/modelStatus'
 import '../bedside.css'
@@ -186,8 +186,8 @@ export default function ChartClient({ chartId }) {
           <span className="spacer" />
           <span className="asset-tag">
             {view === 'bay'
-              ? `${BAY_SCENE.label} · full bay`
-              : `${BAY_SCENE.label} bay + ${(PATIENT_MODELS[patientKind] || PATIENT_MODELS.male).label} in bed`}
+              ? `${BAY_SCENES['low-acuity'].label} · full bay`
+              : `${BAY_SCENES['low-acuity'].label} bay + ${(PATIENT_MODELS[patientKind] || PATIENT_MODELS.male).label} in bed`}
           </span>
         </div>
 
@@ -342,4 +342,3 @@ export default function ChartClient({ chartId }) {
     </main>
   )
 }
-
