@@ -882,7 +882,7 @@ function bayOrbitLimits(box, view) {
     view.pos[1] - t[1],
     view.pos[2] - t[2]
   )
-  const minDistance = Math.max(view.mind, 1.0)
+  const minDistance = Math.max(view.mind, 1.35)
   let maxDistance = view.maxd
   if (box && !box.isEmpty()) {
     const wall = Math.min(
