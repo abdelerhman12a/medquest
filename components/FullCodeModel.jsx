@@ -870,19 +870,32 @@ function FramePatient({ boundsRef, mode }) {
 }
 
 
-// Keep the orbit inside the room. The radius is the distance from the orbit
-// target to the nearest wall of the bay that is actually loaded, so each bay
-// gets its own limit instead of one global maximum that reaches through walls.
-function bayOrbitLimits(box, target, view) {
-  if (!box || box.isEmpty()) return { minDistance: view.mind, maxDistance: view.maxd }
-  const wall = Math.min(
-    target[0] - box.min.x,
-    box.max.x - target[0],
-    target[2] - box.min.z,
-    box.max.z - target[2]
-  )
-  const maxDistance = Math.max(view.mind + 0.2, Math.min(view.maxd, wall - 0.35))
-  return { minDistance: view.mind, maxDistance }
+// Keep the camera inside the room it is standing in. A radius clamp has to use
+// the nearest wall in every direction, which is far too tight in a bay with a
+// partition (and would shrink the authored default framing), so instead the
+// camera position itself is clamped into the loaded bay's own box each frame.
+// Cheap, per bay, and it cannot pass through a wall in any direction.
+function ClampCameraToBay({ box }) {
+  const { camera, controls } = useThree()
+  useFrame(() => {
+    if (!box || box.isEmpty()) return
+    const m = 0.3
+    const floor = Math.max(box.min.y, 0) + 0.35
+    const minX = box.min.x + m
+    const maxX = box.max.x - m
+    const maxY = box.max.y - m
+    const minZ = box.min.z + m
+    const maxZ = box.max.z - m
+    const p = camera.position
+    const nx = Math.min(Math.max(p.x, minX), maxX)
+    const ny = Math.min(Math.max(p.y, floor), maxY)
+    const nz = Math.min(Math.max(p.z, minZ), maxZ)
+    if (nx !== p.x || ny !== p.y || nz !== p.z) {
+      p.set(nx, ny, nz)
+      if (controls && controls.update) controls.update()
+    }
+  })
+  return null
 }
 
 export default function FullCodeModel({
@@ -900,10 +913,10 @@ export default function FullCodeModel({
   const model = PATIENT_MODELS[patient] || PATIENT_MODELS.male
   const key = mode === 'bay' ? 'bay' : 'bedside'
   const boundsRef = useRef(null)
-  // Bounding box of the ward bay that is actually loaded, used to size the orbit.
+  // Bounding box of the ward bay that is actually loaded, used to keep the
+  // camera inside that room.
   const [bayBox, setBayBox] = useState(null)
   const onBayBounds = useCallback(box => setBayBox(box), [])
-  const orbit = bayOrbitLimits(bayBox, VIEWS[key].target, VIEWS[key])
   const canvasRef = useRef(null)
   const label =
     canvasLabel ||
@@ -942,6 +955,7 @@ export default function FullCodeModel({
         <SceneLights />
         <Rig mode={key} />
         <WardBay distress={distress} scene={scene} onBounds={onBayBounds} />
+        <ClampCameraToBay box={bayBox} />
         <BedPatient
           bodyUrl={model.url}
           heightM={heightM}
@@ -955,8 +969,8 @@ export default function FullCodeModel({
         <OrbitControls
           enablePan={false}
           enableRotate
-          minDistance={orbit.minDistance}
-          maxDistance={orbit.maxDistance}
+          minDistance={VIEWS[key].mind}
+          maxDistance={VIEWS[key].maxd}
           target={VIEWS[key].target}
           minPolarAngle={0.25}
           maxPolarAngle={Math.PI / 2 - 0.03}
