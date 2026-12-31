@@ -208,7 +208,7 @@ function countMaterials(root) {
 
 // --- the ward bay -----------------------------------------------------------
 
-function WardBay({ distress = 0, scene = 'low-acuity' }) {
+function WardBay({ distress = 0, scene = 'low-acuity', onBounds }) {
   const bayScene = BAY_SCENES[scene] || BAY_SCENES['low-acuity']
   const room = useGltf(bayScene.url)
   const screens = useRef([])
@@ -247,7 +247,11 @@ function WardBay({ distress = 0, scene = 'low-acuity' }) {
     })
     screens.current = found
     sceneObj.updateMatrixWorld(true)
-  }, [room.gltf])
+    // The orbit clamp needs the room's real size: the resuscitation bay is about
+    // half the size of the low-acuity ward, so one shared radius lets the camera
+    // swing out through its partition and walls.
+    if (onBounds) onBounds(new THREE.Box3().setFromObject(sceneObj))
+  }, [room.gltf, onBounds])
 
   // Monitor screens sit at a steady alarm colour when motion is reduced instead of pulsing.
   const reduceMotion = useReducedMotion()
@@ -866,6 +870,21 @@ function FramePatient({ boundsRef, mode }) {
 }
 
 
+// Keep the orbit inside the room. The radius is the distance from the orbit
+// target to the nearest wall of the bay that is actually loaded, so each bay
+// gets its own limit instead of one global maximum that reaches through walls.
+function bayOrbitLimits(box, target, view) {
+  if (!box || box.isEmpty()) return { minDistance: view.mind, maxDistance: view.maxd }
+  const wall = Math.min(
+    target[0] - box.min.x,
+    box.max.x - target[0],
+    target[2] - box.min.z,
+    box.max.z - target[2]
+  )
+  const maxDistance = Math.max(view.mind + 0.2, Math.min(view.maxd, wall - 0.35))
+  return { minDistance: view.mind, maxDistance }
+}
+
 export default function FullCodeModel({
   patient = 'male',
   mode = 'patient',
@@ -881,6 +900,10 @@ export default function FullCodeModel({
   const model = PATIENT_MODELS[patient] || PATIENT_MODELS.male
   const key = mode === 'bay' ? 'bay' : 'bedside'
   const boundsRef = useRef(null)
+  // Bounding box of the ward bay that is actually loaded, used to size the orbit.
+  const [bayBox, setBayBox] = useState(null)
+  const onBayBounds = useCallback(box => setBayBox(box), [])
+  const orbit = bayOrbitLimits(bayBox, VIEWS[key].target, VIEWS[key])
   const canvasRef = useRef(null)
   const label =
     canvasLabel ||
@@ -918,7 +941,7 @@ export default function FullCodeModel({
       <Suspense fallback={null}>
         <SceneLights />
         <Rig mode={key} />
-        <WardBay distress={distress} scene={scene} />
+        <WardBay distress={distress} scene={scene} onBounds={onBayBounds} />
         <BedPatient
           bodyUrl={model.url}
           heightM={heightM}
@@ -932,8 +955,8 @@ export default function FullCodeModel({
         <OrbitControls
           enablePan={false}
           enableRotate
-          minDistance={VIEWS[key].mind}
-          maxDistance={VIEWS[key].maxd}
+          minDistance={orbit.minDistance}
+          maxDistance={orbit.maxDistance}
           target={VIEWS[key].target}
           minPolarAngle={0.25}
           maxPolarAngle={Math.PI / 2 - 0.03}
