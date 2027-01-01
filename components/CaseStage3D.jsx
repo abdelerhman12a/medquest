@@ -9,7 +9,7 @@ import { signLabels } from '../lib/signLabels'
 // Findings the case text states appear as small dots on the matching bone; the wording opens
 // on click/tap so nothing is printed over the patient. `posture` decides how the body is
 // bedded: 'supine' by default, 'tripod' for a patient who sits forward instead of lying flat.
-export default function CaseStage3D({ presentation = null, heightM = 1.75, distress = 0, caseId = '', posture = 'supine' }) {
+export default function CaseStage3D({ presentation = null, heightM = 1.75, ageYears, distress = 0, caseId = '', posture = 'supine' }) {
   const labels = signLabels(presentation)
   const posed = posture || presentation?.posture || 'supine'
 
@@ -45,6 +45,7 @@ export default function CaseStage3D({ presentation = null, heightM = 1.75, distr
         <FullCodeModel
           mode="patient"
           heightM={heightM}
+          ageYears={ageYears}
           distress={distress}
           posture={posed}
           canvasLabel={`${sceneLabel} ${
@@ -57,4 +58,3 @@ export default function CaseStage3D({ presentation = null, heightM = 1.75, distr
     </div>
   )
 }
-
