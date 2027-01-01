@@ -21,7 +21,8 @@ function visualFor(chartId) {
 
 export async function GET(_req, { params }) {
   const { chartId } = await params
-  const open = openChart(chartId)
+  // A fresh seed per visit, so answer order is not the same for everyone.
+  const open = openChart(chartId, crypto.randomUUID())
   if (!open) return NextResponse.json({ error: 'no-such-bay' }, { status: 404 })
   return NextResponse.json({ open, visual: visualFor(chartId) })
 }
@@ -52,4 +53,3 @@ export async function POST(req, { params }) {
   if (!result.accepted) return NextResponse.json({ result }, { status: 400 })
   return NextResponse.json({ result })
 }
-
