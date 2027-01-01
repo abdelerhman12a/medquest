@@ -541,7 +541,7 @@ const IV_HUB_LENGTH = 0.03
 function buildIvHub(root, groupScale = 1) {
   let hand = null
   root.traverse(o => {
-    if (!hand && o.isBone && /^hand[._]R$/i.test(o.name || '')) hand = o
+    if (!hand && o.isBone && /^hand[._]?R$/i.test(o.name || '')) hand = o
   })
   if (!hand) return null
   const already = hand.getObjectByName('ivHub')
