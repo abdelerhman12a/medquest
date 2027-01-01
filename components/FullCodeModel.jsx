@@ -17,12 +17,14 @@
 // because each .gltf points at its .bin and textures by bare filename. Master.gltf
 // is Draco-compressed, so the decoder is self-hosted at /fullcode3d/draco.
 
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState, useMemo } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 import * as THREE from 'three'
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
+import { childProfile, reproportion, anchorLines } from './childProportions.mjs'
 import { SceneLights, VIEWS } from './scene-rig'
 import { useReducedMotion } from '../lib/useReducedMotion'
 import { modelSizeLabel } from '../lib/modelStatus'
@@ -442,9 +444,37 @@ function hideFootwear(root) {
   })
 }
 
-function BedPatient({ bodyUrl, heightM, onStatus, distress = 0, posture = 'supine', onBounds }) {
+// Where the adult would lie on this bed: the reference that keeps line ends at the equipment.
+function adultPlacement(scene, clip, basis) {
+  const root = cloneSkinned(scene)
+  const g = new THREE.Group()
+  g.add(root)
+  g.quaternion.copy(basis)
+  const m = new THREE.AnimationMixer(root)
+  m.clipAction(clip).play()
+  m.update(0)
+  g.updateMatrixWorld(true)
+  const box = surfaceBox(g)
+  g.position.set(
+    BAY.bedCenterX - (box.min.x + box.max.x) / 2,
+    BAY.mattressTopY - 0.02 - box.min.y,
+    BAY.headEndZ + 0.06 - box.min.z,
+  )
+  g.updateMatrixWorld(true)
+  return root
+}
+
+function BedPatient({ bodyUrl, heightM, ageYears, onStatus, distress = 0, posture = 'supine', onBounds }) {
   const body = useGltf(bodyUrl)
   const anims = useGltf(ANIM_LIBRARY.url)
+  // A child is its own reshaped copy; the cached adult scene is never modified.
+  const patient = useMemo(() => {
+    if (!body.gltf) return null
+    const profile = childProfile(ageYears)
+    if (!profile) return { scene: body.gltf.scene, child: null }
+    const scene = cloneSkinned(body.gltf.scene)
+    return { scene, child: reproportion(scene, profile) }
+  }, [body.gltf, ageYears])
   const group = useRef(null)
   const mixer = useRef(null)
   const beads = useRef(null)
@@ -455,7 +485,7 @@ function BedPatient({ bodyUrl, heightM, onStatus, distress = 0, posture = 'supin
 
   useEffect(() => {
     const g = group.current
-    if (!g || !body.gltf) return
+    if (!g || !patient) return
 
     // World orientation of the body. Supine: the Master lying clips are mapped
     // straight onto the bed (local +Y to the head of the bed, local +Z to the
@@ -465,7 +495,7 @@ function BedPatient({ bodyUrl, heightM, onStatus, distress = 0, posture = 'supin
     const basis = new THREE.Quaternion().setFromRotationMatrix(BODY_BASIS)
     if (upright) basis.copy(seatedBasis())
     g.quaternion.copy(basis)
-    const s = heightM ? heightM / BODY_NATIVE_HEIGHT : 1
+    const s = heightM ? heightM / (patient.child?.height || BODY_NATIVE_HEIGHT) : 1
     g.scale.setScalar(s)
     g.position.set(0, 0, 0)
     g.updateMatrixWorld(true)
@@ -484,8 +514,8 @@ function BedPatient({ bodyUrl, heightM, onStatus, distress = 0, posture = 'supin
         all[0]
       clipName = clip?.name || null
       mixer.current?.stopAllAction()
-      const m = new THREE.AnimationMixer(body.gltf.scene)
-      m.clipAction(clip).reset().setLoop(THREE.LoopRepeat, Infinity).play()
+      const m = new THREE.AnimationMixer(patient.scene)
+      m.clipAction(patient.child ? patient.child.retarget(clip) : clip).reset().setLoop(THREE.LoopRepeat, Infinity).play()
       m.update(0)
       mixer.current = m
     }
@@ -531,6 +561,11 @@ function BedPatient({ bodyUrl, heightM, onStatus, distress = 0, posture = 'supin
       g.position.z += BAY.headEndZ + 0.06 - box.min.z
       g.position.y += backSinkY - box.min.y
       g.updateMatrixWorld(true)
+    }
+    if (patient.child && !upright && anims.gltf?.animations?.length) {
+      const clip = anims.gltf.animations.find(c => c.name === clipName)
+      const adult = adultPlacement(body.gltf.scene, clip, basis)
+      anchorLines(patient.scene, adult)
     }
     onBounds?.(surfaceBox(g).clone())
 
@@ -580,8 +615,8 @@ function BedPatient({ bodyUrl, heightM, onStatus, distress = 0, posture = 'supin
 
     setReady(true)
     onStatus?.({
-      meshes: countMeshes(body.gltf.scene),
-      materials: countMaterials(body.gltf.scene),
+      meshes: countMeshes(patient.scene),
+      materials: countMaterials(patient.scene),
       clips,
       playing: clipName,
       sizeM: modelSizeLabel(heightM || BODY_NATIVE_HEIGHT),
@@ -593,12 +628,12 @@ function BedPatient({ bodyUrl, heightM, onStatus, distress = 0, posture = 'supin
       mixer.current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [body.gltf, anims.gltf, heightM, posture])
+  }, [patient, anims.gltf, heightM, posture])
 
   // body surface answers the same `distress` number: flushed, hot and wet-looking skin as the
   // systemic response worsens, back to bed-normal when the patient is turned around.
   useEffect(() => {
-    const root = body.gltf?.scene
+    const root = patient?.scene
     if (!root) return
     const d = clamp01(distress)
     root.traverse(o => {
@@ -631,7 +666,7 @@ function BedPatient({ bodyUrl, heightM, onStatus, distress = 0, posture = 'supin
       if (o.isBone && /^head$/i.test(o.name || '')) head.push(o)
     })
     headBone.current = head[0] || null
-  }, [body.gltf, distress])
+  }, [patient, distress])
 
   useFrame(() => {
     const g = beads.current
@@ -678,13 +713,13 @@ function BedPatient({ bodyUrl, heightM, onStatus, distress = 0, posture = 'supin
   })
 
   if (body.error) throw new Error(body.error)
-  if (!body.gltf) return null
+  if (!patient) return null
   return (
     <>
       <group ref={group} visible={ready}>
-        <primitive object={body.gltf.scene} />
+        <primitive object={patient.scene} />
       </group>
-      <group ref={beads} visible={false}>
+      <group ref={beads} visible={false} scale={patient.child ? patient.child.headScale * (heightM / patient.child.height) : 1}>
         {SWEAT_OFFSETS.map((o, i) => (
           <mesh key={i} position={o}>
             <sphereGeometry args={[0.008, 10, 10]} />
@@ -862,6 +897,7 @@ export default function FullCodeModel({
   patient = 'male',
   mode = 'patient',
   heightM = 1.75,
+  ageYears,
   onStatus,
   className,
   distress = 0,
@@ -913,6 +949,7 @@ export default function FullCodeModel({
         <BedPatient
           bodyUrl={model.url}
           heightM={heightM}
+          ageYears={ageYears}
           onStatus={onStatus}
           distress={distress}
           posture={posture}
@@ -934,4 +971,3 @@ export default function FullCodeModel({
     </Canvas>
   )
 }
-
