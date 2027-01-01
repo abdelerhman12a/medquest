@@ -454,6 +454,66 @@ function hideFootwear(root) {
   })
 }
 
+// The IV catheter. The model ships its dongle accessory parked at the origin, so
+// nothing is visible on the arm. Put it on the back of the right hand, sized from
+// its own bounds so it reads at any patient size, and pull the nearest tubing
+// vertex onto it so the line visibly starts at the hub instead of near it.
+const IV_LINE = /wire|tube|dongle/i
+
+function attachIvHub(scene) {
+  scene.updateMatrixWorld(true)
+  const hand = scene.getObjectByName('handR') || scene.getObjectByName('handL')
+  const dongle = scene.getObjectByName('IVDongleAccessory') || scene.getObjectByName('IVDongleAccessory_L')
+  if (!hand || !dongle) return false
+  const box = new THREE.Box3().setFromObject(dongle)
+  if (box.isEmpty()) return false
+  const size = box.getSize(new THREE.Vector3())
+  const centre = box.getCenter(new THREE.Vector3())
+  const longest = Math.max(size.x, size.y, size.z) || 1
+  const scale = 0.03 / longest
+  const lines = []
+  scene.traverse(o => {
+    if (o.isMesh && IV_LINE.test(o.name || '')) lines.push(o)
+  })
+  const owned = new Set()
+  dongle.traverse(o => owned.add(o.id))
+  dongle.removeFromParent()
+  hand.add(dongle)
+  dongle.scale.setScalar(scale)
+  dongle.quaternion.identity()
+  dongle.position.copy(centre).multiplyScalar(-scale)
+  dongle.position.y += 0.015
+  dongle.visible = true
+  scene.updateMatrixWorld(true)
+  const hub = dongle.getWorldPosition(new THREE.Vector3())
+  let best = null
+  for (const mesh of lines) {
+    if (owned.has(mesh.id)) continue
+    const p = mesh.geometry?.attributes?.position
+    if (!p) continue
+    for (let i = 0; i < p.count; i++) {
+      const v = new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld)
+      const d = v.distanceToSquared(hub)
+      if (!best || d < best.d) best = { d, mesh, i }
+    }
+  }
+  if (best && best.d < 0.16) {
+    const p = best.mesh.geometry.attributes.position
+    const inv = new THREE.Matrix4().copy(best.mesh.matrixWorld).invert()
+    const local = hub.clone().applyMatrix4(inv)
+    for (let k = -4; k <= 4; k++) {
+      const i = best.i + k
+      if (i < 0 || i >= p.count) continue
+      const w = 1 - Math.abs(k) / 5
+      const v = new THREE.Vector3().fromBufferAttribute(p, i)
+      p.setXYZ(i, v.x + (local.x - v.x) * w, v.y + (local.y - v.y) * w, v.z + (local.z - v.z) * w)
+    }
+    p.needsUpdate = true
+    best.mesh.geometry.computeBoundingSphere()
+  }
+  return true
+}
+
 function BedPatient({ bodyUrl, heightM, onStatus, distress = 0, posture = 'supine', onBounds }) {
   const body = useGltf(bodyUrl)
   const anims = useGltf(ANIM_LIBRARY.url)
@@ -544,6 +604,7 @@ function BedPatient({ bodyUrl, heightM, onStatus, distress = 0, posture = 'supin
       g.position.y += backSinkY - box.min.y
       g.updateMatrixWorld(true)
     }
+    attachIvHub(patient.scene)
     onBounds?.(surfaceBox(g).clone())
 
     const after = boneBox(g)
