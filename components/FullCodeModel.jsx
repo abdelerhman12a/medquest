@@ -529,6 +529,54 @@ function installMaskedFlush(root, amount) {
   return count
 }
 
+// The IV catheter. The model ships its own dongle as a skinned mesh bound to the body
+// skeleton (node IVDongleAccessory, skin 0), parked at the model origin - reparenting a
+// skinned mesh onto a bone moves the skinned surface and is what took the case page to
+// the no-3D fallback. This builds a small hub of its own on the back of the right hand
+// instead: no model node is moved, no geometry or vertex buffer is written, and every
+// step is guarded so a failure here can only cost the hub, never the scene.
+const IV_HUB_LENGTH = 0.03
+
+function buildIvHub(root, groupScale = 1) {
+  let hand = null
+  root.traverse(o => {
+    if (!hand && o.isBone && /^hand[._]R$/i.test(o.name || '')) hand = o
+  })
+  if (!hand) return null
+  const already = hand.getObjectByName('ivHub')
+  if (already) return already
+
+  // the body is scaled to the case's height, so size the hub against that scale to keep
+  // it 3 cm on the patient whatever the case
+  const L = IV_HUB_LENGTH / (groupScale || 1)
+  const plastic = new THREE.MeshStandardMaterial({ color: '#eef1f5', roughness: 0.45, metalness: 0.05 })
+  const cap = new THREE.MeshStandardMaterial({ color: '#2f5fd0', roughness: 0.5 })
+
+  const hub = new THREE.Group()
+  hub.name = 'ivHub'
+
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(L * 0.16, L * 0.13, L, 10), plastic)
+  barrel.rotation.x = Math.PI / 2
+  hub.add(barrel)
+
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(L * 0.1, L * 0.1, L * 0.22, 8), cap)
+  collar.rotation.x = Math.PI / 2
+  collar.position.z = -L * 0.42
+  hub.add(collar)
+
+  // the two wings taped flat on the skin
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(L * 0.9, L * 0.06, L * 0.26), plastic)
+  wing.position.y = -L * 0.12
+  hub.add(wing)
+
+  // sit it on the dorsum of the hand, running from the wrist toward the knuckles
+  hub.position.set(0, L * 0.55, L * 0.18)
+  hub.rotation.x = -0.35
+  hand.add(hub)
+  hub.updateMatrixWorld(true)
+  return hub
+}
+
 function BedPatient({ bodyUrl, heightM, onStatus, distress = 0, posture = 'supine', onBounds }) {
   const body = useGltf(bodyUrl)
   const anims = useGltf(ANIM_LIBRARY.url)
@@ -732,6 +780,21 @@ function BedPatient({ bodyUrl, heightM, onStatus, distress = 0, posture = 'supin
     })
     headBone.current = head[0] || null
   }, [body.gltf, distress])
+
+  // IV catheter hub. Its own effect and its own guard: the earlier attempt sat inside the
+  // bedding effect, so whatever it threw took the whole case page to the fallback. Nothing
+  // here can throw past this catch.
+  useEffect(() => {
+    const root = body.gltf?.scene
+    const g = group.current
+    if (!root || !g) return
+    try {
+      buildIvHub(root, g.scale.x)
+    } catch (err) {
+      console.warn('IV hub skipped:', err)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [body.gltf, heightM, posture])
 
   useFrame(() => {
     const g = beads.current
