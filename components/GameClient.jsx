@@ -6,7 +6,7 @@ import ConsequencePanel from './ConsequencePanel'
 import CaseNotFound from './CaseNotFound'
 import RouteCompare from './RouteCompare'
 import { buildComparison } from '../lib/compare'
-import { heightForAgeYears } from '../lib/heightForAge'
+import { patientHeightM } from '../lib/heightForAge'
 import { saveResult } from '../lib/progress'
 import { vitalStatus, ageOf, DEFAULT_AGE_YEARS, bandForAge, bandNote } from '../lib/vitalStatus'
 import { BUILD_LABEL } from '../lib/buildInfo'
@@ -167,16 +167,14 @@ export default function GameClient({ caseId }) {
   if (!data || !session) return <div className="page"><p className="small">Loading case...</p></div>
   const c = data.case
   const isChild = c?.presentation?.build === 'child'
-  // The improved patient model is one adult-male mesh; flag every place it stands in
-  // for a different body, and every authored finding it cannot render yet.
+  // Flag every place the model stands in for a different body, and every authored finding it cannot render yet.
   const pr = c?.presentation || {}
   const statedAge = ageOf(c)
   const ageYears = statedAge === null ? DEFAULT_AGE_YEARS : statedAge
   const band = bandForAge(ageYears)
   const isFemale = c?.id === 'upec-pyelonephritis'
-  // Same mesh and camera as the chart route. A paediatric case is scaled to the WHO median
-  // height for its age so the body on screen is child-sized, proportions still adult.
-  const heightM = isChild && Number(pr.ageYears) > 0 ? heightForAgeYears(Number(pr.ageYears)) : 1.75
+  // Same mesh and camera as the chart route. A case under 16 gets the re-proportioned child body.
+  const heightM = patientHeightM(ageYears)
   const unrendered = []
   if (pr.face === 'grin') unrendered.push('fixed drawn-back grin')
   if (pr.cachexia) unrendered.push('marked weight loss')
@@ -224,6 +222,7 @@ export default function GameClient({ caseId }) {
             caseId={c.id}
             presentation={c.presentation || null}
             heightM={heightM}
+            ageYears={ageYears}
             posture={pr.posture || 'supine'}
             distress={condition} />
           <div className="hud">
@@ -338,7 +337,8 @@ export default function GameClient({ caseId }) {
         <p>Educational simulation with synthetic patients only. Wrong choices never end a case here: each one shows what it would do and returns you to the same decision with every finding kept. {c.deterioratesOnError ? 'This case is time-critical in real life, so the feedback says what delay would cost - nothing is done to the simulated patient while you explore. ' : ''}The vitals are not a validated physiological model. Not for clinical care or diagnosis of real patients.</p>
         <p>Answers and explanations follow the cited textbook pages; current clinical guidelines and local protocols may differ. Progress (XP, completed cases) is saved on this browser only. Findings shown on the 3D model are representative depictions of each case description - real patients vary, and not every patient shows every sign.</p>
         {isChild ? <p>Pediatric patient - heart rate, respiratory rate and blood pressure are interpreted against age-specific reference bands for this patient's age group, not the adult table. The bands are shown under the vitals monitor.</p> : null}
-        {(isChild || isFemale) ? <p>Patient model note: the patient model is a single adult-male mesh used as a visual stand-in for this {isChild ? 'child' : 'female'} patient - it is not an anatomically correct {isChild ? "child's" : "woman's"} body.{isChild && typeof pr.ageYears === 'number' ? ' It is scaled to ' + heightForAgeYears(pr.ageYears).toFixed(2) + ' m, the WHO median height for a ' + pr.ageYears + '-year-old boy; proportions stay adult.' : ''}</p> : null}
+        {isChild ? <p>Patient model note: the child body is the adult rig re-proportioned (larger head, shorter limbs, smaller face), about {patientHeightM(ageYears).toFixed(2)} m tall. It is an illustration, not an anatomically validated child.</p> : null}
+          {isFemale && !isChild ? <p>Patient model note: the patient model is a single adult-male mesh used as a visual stand-in for this female patient - it is not an anatomically correct woman&apos;s body.</p> : null}
         {unrendered.length ? <p>Not rendered on the patient model yet: {unrendered.join(', ')} - described in the case text and findings list.</p> : null}
         {illustrativeMotion ? <p>Motion note: the patient's {illustrativeMotion} motion is a limited illustration, not a clinically accurate gesture.</p> : null}
         {c.contentStatus === 'demo' ? <p>This is placeholder demo content pending textbook-grounded cases.</p> : null}
@@ -374,4 +374,3 @@ function statusOf(key, value, ageYears = DEFAULT_AGE_YEARS) {
   if (!s.label) return null
   return { label: s.label, level: s.level === 'abnormal' ? 'bad' : s.level === 'warn' ? 'warn' : 'ok' }
 }
-
