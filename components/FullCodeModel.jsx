@@ -556,23 +556,31 @@ function buildIvHub(root, groupScale = 1) {
   const hub = new THREE.Group()
   hub.name = 'ivHub'
 
+  // Place it from the rig itself instead of guessing the hand bone's axes: the fingers run
+  // along the hand's first finger bone, and the back of a supine hand faces world up.
+  const finger = hand.children.find(c => c.isBone && c.position.lengthSq() > 1e-8)
+  const along = finger ? finger.position.clone().normalize() : new THREE.Vector3(0, 1, 0)
+  const worldToHand = hand.getWorldQuaternion(new THREE.Quaternion()).invert()
+  const dorsum = new THREE.Vector3(0, 1, 0).applyQuaternion(worldToHand).normalize()
+  const across = new THREE.Vector3().crossVectors(along, dorsum).normalize()
+  if (across.lengthSq() < 1e-6) across.set(1, 0, 0)
+  const normal = new THREE.Vector3().crossVectors(across, along).normalize()
+  hub.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(across, along, normal))
+  // a third of the way from the wrist to the knuckles, lifted onto the skin
+  hub.position.copy(normal).multiplyScalar(L * 0.55).addScaledVector(along, L * 0.35)
+
+  // the barrel runs along the hand
   const barrel = new THREE.Mesh(new THREE.CylinderGeometry(L * 0.16, L * 0.13, L, 10), plastic)
-  barrel.rotation.x = Math.PI / 2
   hub.add(barrel)
 
   const collar = new THREE.Mesh(new THREE.CylinderGeometry(L * 0.1, L * 0.1, L * 0.22, 8), cap)
-  collar.rotation.x = Math.PI / 2
-  collar.position.z = -L * 0.42
+  collar.position.y = L * 0.45
   hub.add(collar)
 
-  // the two wings taped flat on the skin
-  const wing = new THREE.Mesh(new THREE.BoxGeometry(L * 0.9, L * 0.06, L * 0.26), plastic)
-  wing.position.y = -L * 0.12
+  // the wings lie flat on the skin, across the back of the hand
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(L * 0.9, L * 0.5, L * 0.06), plastic)
+  wing.position.set(0, -L * 0.1, -L * 0.09)
   hub.add(wing)
-
-  // sit it on the dorsum of the hand, running from the wrist toward the knuckles
-  hub.position.set(0, L * 0.55, L * 0.18)
-  hub.rotation.x = -0.35
   hand.add(hub)
   hub.updateMatrixWorld(true)
   return hub
