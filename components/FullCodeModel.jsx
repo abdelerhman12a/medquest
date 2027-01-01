@@ -95,14 +95,15 @@ const FLUSH = new THREE.Color('#c8371f')
 // How hard the fever flush pulls the skin toward FLUSH. The default is the tuned
 // bedside look; `?flush=soft` renders a gentler variant from the same build so the
 // two can be compared frame-for-frame without shipping two branches.
-const FLUSH_GAIN = (() => {
-  if (typeof window === 'undefined') return 1
+const FLUSH_MODE = (() => {
+  if (typeof window === 'undefined') return 'default'
   try {
-    return new URLSearchParams(window.location.search).get('flush') === 'soft' ? 0.35 : 1
+    return new URLSearchParams(window.location.search).get('flush') === 'soft' ? 'soft' : 'default'
   } catch {
-    return 1
+    return 'default'
   }
 })()
+const FLUSH_GAIN = FLUSH_MODE === 'soft' ? 0.35 : 1
 const ALARM_GREEN = new THREE.Color('#7ff0d0')
 const ALARM_RED = new THREE.Color('#ff2f1c')
 const SKIN_MAT = /^(ElliotDiffuse|ElliotTransparentMaterial|ClaireDiffuse|ClaireTransparentMaterial)/i
@@ -465,6 +466,69 @@ function hideFootwear(root) {
   })
 }
 
+// A flush that stops at the neck. One material covers the whole child, so the face
+// can only be kept out of the fever tint per fragment: the mask reads the vertex's
+// bind-pose height, which names the body part however the patient is posed or
+// scaled. Installed only for `?flush=soft`; the default path never calls this, so
+// its rendering is unchanged.
+const FLUSH_HEAD_FRACTION = 0.84
+const FLUSH_HEAD_BAND = 0.05
+
+function installMaskedFlush(root, amount) {
+  const uniforms = {
+    uFlushColor: { value: FLUSH.clone() },
+    uFlushAmount: { value: amount },
+    uHeadZ: { value: 0 },
+    uHeadBand: { value: FLUSH_HEAD_BAND },
+  }
+  let count = 0
+  root.traverse(o => {
+    if (!o.isMesh || !o.geometry) return
+    const mats = Array.isArray(o.material) ? o.material : [o.material]
+    const isSkin = /Body_Default/i.test(o.name || '') || mats.some(m => SKIN_MAT.test(m?.name || ''))
+    if (!isSkin) return
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox()
+    uniforms.uHeadZ.value = o.geometry.boundingBox.max.z * FLUSH_HEAD_FRACTION
+    mats.forEach(m => {
+      if (!m) return
+      if (m.userData.__flushUniforms) {
+        m.userData.__flushUniforms.uFlushAmount.value = amount
+        return
+      }
+      m.userData.__flushUniforms = uniforms
+      m.onBeforeCompile = shader => {
+        shader.uniforms.uFlushColor = uniforms.uFlushColor
+        shader.uniforms.uFlushAmount = uniforms.uFlushAmount
+        shader.uniforms.uHeadZ = uniforms.uHeadZ
+        shader.uniforms.uHeadBand = uniforms.uHeadBand
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', '#include <common>\nvarying float vFlushZ;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vFlushZ = position.z;')
+        shader.fragmentShader = shader.fragmentShader
+          .replace(
+            '#include <common>',
+            '#include <common>\nuniform vec3 uFlushColor;\nuniform float uFlushAmount;\nuniform float uHeadZ;\nuniform float uHeadBand;\nvarying float vFlushZ;'
+          )
+          .replace(
+            '#include <map_fragment>',
+            '#include <map_fragment>\n  float headMask = smoothstep(uHeadZ - uHeadBand, uHeadZ + 0.01, vFlushZ);\n  diffuseColor.rgb *= mix(vec3(1.0), uFlushColor, uFlushAmount * (1.0 - headMask));'
+          )
+          .replace(
+            '#include <roughnessmap_fragment>',
+            '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, 0.62, uFlushAmount * (1.0 - headMask));'
+          )
+          .replace(
+            '#include <emissivemap_fragment>',
+            '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= (1.0 - headMask * 0.85);'
+          )
+      }
+      m.needsUpdate = true
+      count++
+    })
+  })
+  return count
+}
+
 function BedPatient({ bodyUrl, heightM, onStatus, distress = 0, posture = 'supine', onBounds }) {
   const body = useGltf(bodyUrl)
   const anims = useGltf(ANIM_LIBRARY.url)
@@ -639,6 +703,12 @@ function BedPatient({ bodyUrl, heightM, onStatus, distress = 0, posture = 'supin
           }
         }
         const base = m.userData.__skin
+        if (FLUSH_MODE === 'soft') {
+          // the mask in the shader owns the tint, the sheen and the emissive
+          m.color.copy(base.color)
+          if (base.emissive && m.emissive) m.emissive.copy(base.emissive)
+          return
+        }
         m.color.copy(base.color).lerp(FLUSH, 0.5 * d * FLUSH_GAIN)
         if (base.emissive && m.emissive) {
           m.emissive.copy(base.emissive).lerp(FLUSH, 0.35 * d * FLUSH_GAIN)
@@ -648,6 +718,13 @@ function BedPatient({ bodyUrl, heightM, onStatus, distress = 0, posture = 'supin
         if (typeof m.roughness === 'number') m.roughness = Math.max(0.12, base.roughness - 0.35 * d)
       })
     })
+    if (FLUSH_MODE === 'soft') {
+      try {
+        installMaskedFlush(root, 0.5 * d * FLUSH_GAIN)
+      } catch (err) {
+        console.warn('masked flush skipped:', err)
+      }
+    }
     // where the head is, in world space, for the sweat beads
     const head = []
     root.traverse(o => {
