@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import FullCodeModel, { ANIM_LIBRARY, BAY_SCENE, PATIENT_MODELS } from '../../../components/FullCodeModel'
+import { patientHeightM } from '../../../lib/heightForAge'
 import SceneErrorBoundary from '../../../components/SceneErrorBoundary'
 import { formatAssetLine } from '../../../lib/modelStatus'
 import '../bedside.css'
@@ -137,7 +138,7 @@ export default function ChartClient({ chartId }) {
   // has no child body mesh, only child equipment.
   const ageYears = c.patient.ageYears ?? 0
   const patientKind = (c.patient.sex || 'male') === 'female' ? 'female' : 'male'
-  const patientHeight = ageYears < 1 ? 0.75 : ageYears < 5 ? 1.05 : ageYears < 9 ? 1.28 : ageYears < 13 ? 1.5 : 1.75
+  const patientHeight = patientHeightM(ageYears)
 
   return (
     <main className="page chartpage">
@@ -200,6 +201,7 @@ export default function ChartClient({ chartId }) {
             distress={patientDistress(open)}
               patient={patientKind}
               heightM={patientHeight}
+              ageYears={ageYears}
               mode={view}
               onStatus={info => setLoaded(prev => ({ ...(prev || {}), [view]: info }))}
             />
@@ -342,4 +344,3 @@ export default function ChartClient({ chartId }) {
     </main>
   )
 }
-
