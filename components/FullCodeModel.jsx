@@ -92,18 +92,19 @@ export const ANIM_LIBRARY = {
 // pulsing alarm red. Nothing clinical is decided here - the numbers are the engine's.
 
 const FLUSH = new THREE.Color('#c8371f')
-// How hard the fever flush pulls the skin toward FLUSH. The default is the tuned
-// bedside look; `?flush=soft` renders a gentler variant from the same build so the
-// two can be compared frame-for-frame without shipping two branches.
+// How hard the fever flush pulls the skin toward FLUSH. The default is the masked
+// flush: the tint stops at the neck, so the face keeps its features at phone size.
+// `?flush=full` brings back the older whole-body tint that reddened the face with it,
+// from the same build, so the two can be compared frame-for-frame.
 const FLUSH_MODE = (() => {
-  if (typeof window === 'undefined') return 'default'
+  if (typeof window === 'undefined') return 'soft'
   try {
-    return new URLSearchParams(window.location.search).get('flush') === 'soft' ? 'soft' : 'default'
+    return new URLSearchParams(window.location.search).get('flush') === 'full' ? 'full' : 'soft'
   } catch {
-    return 'default'
+    return 'soft'
   }
 })()
-const FLUSH_GAIN = FLUSH_MODE === 'soft' ? 0.35 : 1
+const FLUSH_GAIN = FLUSH_MODE === 'full' ? 1 : 0.35
 const ALARM_GREEN = new THREE.Color('#7ff0d0')
 const ALARM_RED = new THREE.Color('#ff2f1c')
 const SKIN_MAT = /^(ElliotDiffuse|ElliotTransparentMaterial|ClaireDiffuse|ClaireTransparentMaterial)/i
@@ -469,8 +470,8 @@ function hideFootwear(root) {
 // A flush that stops at the neck. One material covers the whole child, so the face
 // can only be kept out of the fever tint per fragment: the mask reads the vertex's
 // bind-pose height, which names the body part however the patient is posed or
-// scaled. Installed only for `?flush=soft`; the default path never calls this, so
-// its rendering is unchanged.
+// scaled. Installed on every path except `?flush=full`, which keeps the older
+// whole-body tint for comparison.
 const FLUSH_HEAD_FRACTION = 0.84
 const FLUSH_HEAD_BAND = 0.05
 
@@ -751,7 +752,7 @@ function BedPatient({ bodyUrl, heightM, onStatus, distress = 0, posture = 'supin
           }
         }
         const base = m.userData.__skin
-        if (FLUSH_MODE === 'soft') {
+        if (FLUSH_MODE !== 'full') {
           // the mask in the shader owns the tint, the sheen and the emissive
           m.color.copy(base.color)
           if (base.emissive && m.emissive) m.emissive.copy(base.emissive)
@@ -766,7 +767,7 @@ function BedPatient({ bodyUrl, heightM, onStatus, distress = 0, posture = 'supin
         if (typeof m.roughness === 'number') m.roughness = Math.max(0.12, base.roughness - 0.35 * d)
       })
     })
-    if (FLUSH_MODE === 'soft') {
+    if (FLUSH_MODE !== 'full') {
       try {
         installMaskedFlush(root, 0.5 * d * FLUSH_GAIN)
       } catch (err) {
