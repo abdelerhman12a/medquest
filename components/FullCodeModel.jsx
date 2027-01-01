@@ -583,6 +583,15 @@ function buildIvHub(root, groupScale = 1) {
   hub.add(wing)
   hand.add(hub)
   hub.updateMatrixWorld(true)
+  try {
+    window.__ivHub = {
+      hand: hand.getWorldPosition(new THREE.Vector3()).toArray().map(n => +n.toFixed(3)),
+      hub: hub.getWorldPosition(new THREE.Vector3()).toArray().map(n => +n.toFixed(3)),
+      dorsum: normal.toArray().map(n => +n.toFixed(3)),
+      along: along.toArray().map(n => +n.toFixed(3)),
+      size: +L.toFixed(4),
+    }
+  } catch (e) {}
   return hub
 }
 
